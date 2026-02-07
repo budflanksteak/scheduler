@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: worker_scheduler_db
+    environment:
+      POSTGRES_USER: scheduler
+      POSTGRES_PASSWORD: scheduler_dev
+      POSTGRES_DB: worker_scheduler
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scheduler -d worker_scheduler"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: worker_scheduler_server
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: "postgresql://scheduler:scheduler_dev@postgres:5432/worker_scheduler?schema=public"
+      JWT_SECRET: "dev-jwt-secret-change-in-production"
+      JWT_REFRESH_SECRET: "dev-refresh-secret-change-in-production"
+      PORT: 3001
+      CLIENT_URL: "http://localhost:5173"
+      NODE_ENV: "development"
+    volumes:
+      - ./server/src:/app/server/src
+      - ./server/prisma:/app/server/prisma
+      - ./packages/shared/src:/app/packages/shared/src
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "npx prisma migrate deploy && npm run dev"
+
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    container_name: worker_scheduler_client
+    ports:
+      - "5173:5173"
+    environment:
+      NODE_ENV: "development"
+      API_URL: "http://server:3001"
+    volumes:
+      - ./client/src:/app/client/src
+      - ./client/public:/app/client/public
+      - ./packages/shared/src:/app/packages/shared/src
+    depends_on:
+      - server
+
+volumes:
+  pgdata:

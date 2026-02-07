@@ -1,0 +1,34 @@
+{
+  "name": "worker-scheduler",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w packages/shared && npm run build -w server && npm run build -w client",
+    "db:migrate": "npm run migrate -w server",
+    "db:seed": "npm run seed -w server",
+    "db:reset": "npm run db:reset -w server",
+    "lint": "concurrently \"npm run lint -w server\" \"npm run lint -w client\"",
+    "test": "concurrently \"npm run test:run -w server\" \"npm run test:run -w client\"",
+    "test:server": "npm run test -w server",
+    "test:client": "npm run test -w client",
+    "test:coverage": "concurrently \"npm run test:coverage -w server\" \"npm run test:coverage -w client\"",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:build": "docker compose build",
+    "docker:logs": "docker compose logs -f",
+    "docker:test": "docker compose exec server npm run test:run && docker compose exec client npm run test:run",
+    "docker:shell:server": "docker compose exec server sh",
+    "docker:shell:client": "docker compose exec client sh"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.0"
+  }
+}
